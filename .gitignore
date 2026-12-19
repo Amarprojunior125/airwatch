@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+.venv/
+venv/
+airwatch-data/
+demo-data/
+preview.png
+airwatch-preview.png
+*.log

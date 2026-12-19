@@ -1,0 +1,22 @@
+[Unit]
+Description=Air Watch passive Wi-Fi and BLE attack monitor
+Documentation=file:/opt/airwatch/README.md
+After=network.target bluetooth.target
+Wants=bluetooth.target
+# Air Watch owns the 1.44" LCD HAT while it is running. KEY3 on the LCD exits
+# and starts lcd-launcher.service again.
+Conflicts=lcd-launcher.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/airwatch
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/opt/airwatch
+ExecStartPre=-/usr/sbin/rfkill unblock bluetooth
+ExecStart=/usr/bin/python3 -m airwatch run --config /etc/airwatch/config.toml
+Restart=on-failure
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

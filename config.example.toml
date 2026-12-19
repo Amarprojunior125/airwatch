@@ -1,0 +1,145 @@
+# Air Watch example configuration
+# Copy to /etc/airwatch/config.toml on the Pi and edit as needed.
+
+[general]
+# USB Wi-Fi adapter used for passive monitor mode. It is restored to managed
+# mode when Air Watch stops.
+interface = "wlan1"
+data_dir = "/var/lib/airwatch"
+log_level = "INFO"
+demo = false
+
+[web]
+enabled = true
+host = "0.0.0.0"
+port = 8077
+
+[lcd]
+enabled = true
+refresh_seconds = 0.75
+exit_to_launcher = true
+launcher_delay_seconds = 1.0
+
+[wifi]
+enabled = true
+# Both bands by default. Use ["2.4"] for a shorter channel cycle.
+bands = ["2.4", "5"]
+channels_24 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+channels_5 = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 149, 153, 157, 161, 165]
+hop_interval_ms = 300
+# 0 means hop; set a channel number to lock.
+lock_channel = 0
+monitor_mode = true
+restore_interface = true
+# First run learns known access points for this many seconds. Use 0 to disable.
+baseline_learn_seconds = 90
+alert_new_access_point = true
+ap_update_interval_seconds = 30.0
+deauth_window_seconds = 10.0
+deauth_alert_count = 5
+deauth_high_count = 15
+disassoc_window_seconds = 10.0
+disassoc_alert_count = 5
+disassoc_high_count = 15
+auth_window_seconds = 5.0
+auth_alert_count = 12
+auth_high_count = 30
+assoc_window_seconds = 5.0
+assoc_alert_count = 10
+assoc_high_count = 25
+probe_window_seconds = 5.0
+probe_alert_count = 40
+probe_high_count = 100
+probe_unique_sources = 15
+control_window_seconds = 5.0
+control_alert_count = 400
+emit_control_flood = true
+rts_window_seconds = 5.0
+rts_alert_count = 100
+rts_high_count = 300
+action_window_seconds = 5.0
+action_alert_count = 20
+action_high_count = 50
+frag_window_seconds = 5.0
+frag_alert_count = 10
+frag_high_count = 30
+mgmt_window_seconds = 5.0
+mgmt_alert_count = 500
+mgmt_high_count = 1000
+probe_resp_window_seconds = 5.0
+probe_resp_alert_count = 100
+probe_resp_high_count = 250
+deauth_spoof_targets = 3
+bssid_conflict_window_seconds = 30.0
+evil_twin_rssi_delta = 12
+ssid_flood_window_seconds = 5.0
+ssid_flood_count = 5
+beacon_flood_window_seconds = 5.0
+beacon_flood_ssid_count = 25
+karma_window_seconds = 5.0
+karma_ssid_count = 5
+max_window_events = 2000
+
+[ble]
+enabled = true
+# passive is preferred; falls back to active if the adapter rejects it.
+scanning_mode = "passive"
+family_window_seconds = 10.0
+family_alert_count = 8
+family_high_count = 25
+family_unique_addresses = 3
+payload_window_seconds = 10.0
+payload_repeat_count = 4
+payload_unique_addresses = 3
+address_window_seconds = 5.0
+address_alert_count = 20
+address_high_count = 40
+generic_address_alert_count = 30
+flood_window_seconds = 5.0
+flood_alert_count = 80
+flood_unique_addresses = 30
+name_spoof_window_seconds = 10.0
+name_spoof_addresses = 4
+name_spoof_count = 8
+name_spoof_min_length = 3
+address_churn_window_seconds = 10.0
+address_churn_unique = 40
+tracker_min_seconds = 900.0
+tracker_min_adverts = 20
+findmy_tracker_seconds = 120.0
+findmy_min_adverts = 3
+ibeacon_window_seconds = 10.0
+ibeacon_clone_unique_addresses = 3
+ibeacon_clone_count = 4
+beacon_flood_window_seconds = 5.0
+beacon_flood_unique_addresses = 20
+eddystone_unique_addresses = 10
+retry_seconds = 5.0
+
+[ai]
+# AI controller. backend = "llm" runs a very small local GGUF model
+# (llama-cpp-python) that chooses the app control action, plus a Q-learning
+# value table saved in SQLite that improves the control choices over time.
+# If the package or model file is missing, it falls back to the rule policy.
+# backend = "rules" uses the old rule-only controller with no model.
+# The Pi 4 has no GPS; a place is a radio fingerprint, not a map location.
+enabled = true
+backend = "llm"
+model_path = "/var/lib/airwatch/models/SmolLM2-135M-Instruct-Q4_K_M.gguf"
+model_context = 512
+model_threads = 2
+model_max_tokens = 8
+decision_seconds = 15.0
+q_alpha = 0.3
+q_gamma = 0.2
+q_min_visits = 2
+q_override_margin = 0.5
+sample_seconds = 8.0
+evaluate_seconds = 3.0
+place_similarity = 0.5
+max_places = 12
+stationary_hop_interval_ms = 300
+moving_hop_interval_ms = 180
+focus_seconds = 4.0
+focus_cooldown_seconds = 8.0
+rule_novelty_count = 3

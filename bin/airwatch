@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SELF="${BASH_SOURCE[0]}"
+if command -v readlink >/dev/null 2>&1; then
+  RESOLVED="$(readlink -f "$SELF" 2>/dev/null || echo "$SELF")"
+else
+  RESOLVED="$SELF"
+fi
+DIR="$(cd "$(dirname "$RESOLVED")/.." && pwd)"
+export PYTHONPATH="${DIR}${PYTHONPATH:+:${PYTHONPATH}}"
+exec "${PYTHON:-python3}" -m airwatch "$@"

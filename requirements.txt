@@ -1,0 +1,11 @@
+# Air Watch runtime dependencies
+# Most are already installed by Raspberry Pi OS or the Vertex installer.
+bleak>=0.20
+Pillow>=9.0
+numpy>=1.21
+# LCD HAT only (Raspberry Pi):
+spidev
+RPi.GPIO
+# Optional:
+# scapy>=2.5
+# llama-cpp-python>=0.2.70   (AI backend "llm"; needs a small GGUF model, see bin/get-model.sh)

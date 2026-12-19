@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Air Watch</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="crt"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">AW</div>
+      <div>
+        <h1>AIR WATCH</h1>
+        <p>Passive Wi-Fi + BLE attack monitor</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span id="demoBadge" class="badge hidden">DEMO MODE</span>
+      <span id="connBadge" class="badge off">CONNECTING</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="latestAlert" class="banner clear" aria-live="polite">
+      <div class="banner-icon" id="bannerIcon">✓</div>
+      <div class="banner-copy">
+        <div class="banner-kicker" id="bannerKicker">SYSTEM CLEAR</div>
+        <div class="banner-title" id="bannerTitle">No unacknowledged attacks</div>
+        <div class="banner-summary" id="bannerSummary">Monitoring is running. Alerts will appear here.</div>
+      </div>
+      <div class="banner-time" id="bannerTime"></div>
+    </section>
+
+    <section class="cards">
+      <div class="card danger">
+        <span class="label">Unacked attacks</span>
+        <strong id="statAttacks">0</strong>
+        <small id="statAttacksSub">medium / high / critical</small>
+      </div>
+      <div class="card">
+        <span class="label">Unacked total</span>
+        <strong id="statUnacked">0</strong>
+        <small id="statTotal">0 total alerts</small>
+      </div>
+      <div class="card">
+        <span class="label">Wi-Fi frames</span>
+        <strong id="statWifiFrames">0</strong>
+        <small id="statWifiSub">waiting for capture</small>
+      </div>
+      <div class="card">
+        <span class="label">BLE adverts</span>
+        <strong id="statBleAds">0</strong>
+        <small id="statBleSub">0 devices</small>
+      </div>
+      <div class="card">
+        <span class="label">Known access points</span>
+        <strong id="statAps">0</strong>
+        <small id="statApsSub">baseline not ready</small>
+      </div>
+      <div class="card">
+        <span class="label">Uptime</span>
+        <strong id="statUptime">0s</strong>
+        <small id="statIfaces">wlan1 · hci0</small>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button id="ackAll" class="btn btn-primary" type="button">Acknowledge all</button>
+      <button id="learnBaseline" class="btn" type="button">Learn baseline (90s)</button>
+      <button id="resetPlaces" class="btn" type="button">Forget AI places</button>
+      <span id="actionMsg" class="action-msg"></span>
+    </section>
+
+    <section class="grid">
+      <div class="panel wide">
+        <div class="panel-head">
+          <h2>Alert feed</h2>
+          <div class="filters">
+            <label class="check"><input type="checkbox" id="unackedOnly"> Unacked only</label>
+            <select id="severityFilter" aria-label="Severity filter">
+              <option value="">All severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="info">Info</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Severity</th><th>Source</th><th>Alert</th><th>State</th></tr>
+            </thead>
+            <tbody id="alertsBody"></tbody>
+          </table>
+        </div>
+        <div id="alertsEmpty" class="empty">No alerts yet.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>AI controller</h2>
+          <span class="hint">Offline tiny LLM · no GPS</span>
+        </div>
+        <div id="aiStatus" class="kv"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Wi-Fi monitor</h2>
+        <div id="wifiStatus" class="kv"></div>
+      </div>
+
+      <div class="panel">
+        <h2>BLE scanner</h2>
+        <div id="bleStatus" class="kv"></div>
+      </div>
+
+      <div class="panel wide">
+        <div class="panel-head">
+          <h2>Access points</h2>
+          <span class="hint">Passive beacon collection</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Network</th><th>BSSID</th><th>Ch</th><th>Security</th><th>Signal</th><th>Seen</th><th>State</th></tr>
+            </thead>
+            <tbody id="apsBody"></tbody>
+          </table>
+        </div>
+        <div id="apsEmpty" class="empty">No access points seen yet.</div>
+      </div>
+
+      <div class="panel wide">
+        <div class="panel-head">
+          <h2>Recent BLE devices</h2>
+          <span class="hint">Nearest / latest advertisers</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Address</th><th>Name</th><th>Family</th><th>Adverts</th><th>Signal</th><th>Last seen</th></tr>
+            </thead>
+            <tbody id="bleBody"></tbody>
+          </table>
+        </div>
+        <div id="bleEmpty" class="empty">No BLE devices seen yet.</div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Air Watch is passive: it never sends deauth frames, never jams, and never stores data payloads.</span>
+      <span id="footerVersion">Air Watch</span>
+    </footer>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
