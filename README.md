@@ -1,14 +1,16 @@
 # Air Watch
 
-**Passive Wi-Fi and BLE attack watcher for Raspberry Pi + Waveshare 1.44" LCD HAT.**
+**AI-assisted passive Wi-Fi and BLE attack watcher for Raspberry Pi + Waveshare 1.44" LCD HAT.**
 
 Air Watch listens to the air around the Pi. It looks for Wi-Fi attack frames and BLE popup spam, then shows the alert on the LCD, on a local web dashboard, and in a SQLite history. It never sends frames, never jams, never joins a network, and never stores data payloads.
+
+Its main feature is a **tiny offline AI controller**. A local language model, plus a small learned value table, decides how the radio scans, learns radio "places", detects movement, and ranks alerts. It runs fully on the Pi with no cloud and no GPS, and it gets better as it watches.
 
 > Air Watch flags **unusual radio activity**, not people. It cannot prove that a person is a hacker. A Wi-Fi extender, mesh node, busy apartment or pairing-mode earbuds can trigger a warning. Treat every alert as “check this”, not “caught someone”.
 
 ## Screenshots
 
-Web dashboard (demo mode):
+Web dashboard (demo mode). Each alert shows its AI priority, place, and motion:
 
 ![Air Watch web dashboard](docs/dashboard.png)
 
@@ -18,6 +20,13 @@ LCD HAT screens (rendered preview):
 
 ## Features
 
+- **Tiny offline AI controller — the core feature**:
+  - **Local language model**: SmolLM2-135M (about 105 MB) runs on the Pi through llama.cpp. It reads the radio state and picks one control action: `STEADY`, `SWEEP`, `FOCUS` or `HUNT`.
+  - **Learns from results**: a Q-learning value table in SQLite rewards actions that find more alerts (weighted by severity) and new places. A clearly better learned action can override the model.
+  - **Radio places and movement**: builds a fingerprint from nearby Wi-Fi and hashed BLE addresses, learns coarse places, and marks the device still or moving.
+  - **Adaptive scanning**: changes channel-hop speed and briefly focuses on suspicious channels.
+  - **AI alert ranking**: adds place, motion, novelty and a 0–1 priority to each alert. Ranking never hides or drops an alert.
+  - **Fully offline**: no cloud, no GPS, no telemetry. If the model or package is missing, the controller falls back to its rules automatically.
 - **Wi-Fi monitor mode** on a USB adapter (default `wlan1`, tested with MediaTek MT7612U).
 - **Wi-Fi denial-of-service detection**: broadcast/unicast deauth, broadcast disassociation, deauth spoofing, auth/assoc floods, abnormal auth frames, probe floods, control/management/action/probe-response/RTS floods, fragmented management frames.
 - **Wi-Fi rogue AP and impersonation detection**: clone AP, evil twin (security downgrade or stronger signal), Karma, BSSID conflict (same BSSID on two channels), security downgrade, WPA3 downgrade, BSSID rename, spoofed probe response, SSID flood, beacon flood.
@@ -28,7 +37,6 @@ LCD HAT screens (rendered preview):
 - **LCD alerts** on the 128x128 Waveshare HAT: status, alert list, Wi-Fi page, BLE page, button ack, auto-jump to urgent alert.
 - **Web dashboard** at `http://<pi-ip>:8077/`: live status, alert feed, access points, BLE devices, ack buttons, baseline learning.
 - **No hardware needed for testing**: `--demo` replays deauth, clone Wi-Fi, BLE spam and flood events.
-- **Tiny offline LLM controller**: a very small local language model (SmolLM2-135M, about 105 MB, through llama.cpp) chooses the app control action from the radio state, and a small learned value table saved in SQLite improves those choices over time. It also learns coarse radio "places" from nearby Wi-Fi/BLE, detects movement, changes channel-hop speed, briefly focuses suspicious channels, and ranks alerts without hiding any. No cloud, no GPS.
 - **Everything local**: SQLite in `/var/lib/airwatch`, no cloud, no telemetry.
 
 ## Requirements
@@ -221,7 +229,7 @@ API endpoints:
 | POST | `/api/baseline/reset` `{}` | Clear baseline and relearn |
 | POST | `/api/ai/reset` `{}` | Forget learned AI places and start learning again |
 
-## LLM controller and location
+## AI controller: local LLM and radio places
 
 Air Watch uses a very small local language model to choose how the app scans. The model never writes text for you. It reads a short state line and answers with exactly one control action word. This is done fully offline with `llama-cpp-python` and a GGUF model (default: SmolLM2-135M-Instruct, Q4_K_M, about 105 MB).
 
@@ -321,8 +329,8 @@ The suite covers frame parsing, every Wi-Fi rule, BLE signatures and spam rules,
 ```
 airwatch/
   airwatch/
-    models.py, config.py, store.py, alerting.py, ai.py
-    llm.py, llm_controller.py
+    models.py, config.py, store.py, alerting.py
+    ai.py, llm.py, llm_controller.py   # AI controller (places, local LLM, Q-learning)
     engine.py, demo.py, cli.py
     wifi/ frames.py detector.py source.py
     ble/ signatures.py detector.py source.py
@@ -339,4 +347,4 @@ airwatch/
 ## More docs
 
 - [`docs/DETECTIONS.md`](docs/DETECTIONS.md) — every rule, thresholds, caveats, BLE families.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — threads, data flow, storage, API, LCD.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — threads, data flow, AI controller, storage, API, LCD.

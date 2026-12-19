@@ -24,6 +24,8 @@
 
 Everything runs in one process. Sources and LCD/web run in daemon threads. SQLite uses a re-entrant lock around one connection. Detectors are called from their source thread; alert emission is serialized by the emitter lock.
 
+The AI controller (`ai.py`, `llm_controller.py`, `llm.py`) is a core part of the engine. It sits beside the data flow: it reads Wi-Fi/BLE radio state and alerts, then sends scan policy (hop interval, focus channel) to `WiFiSource`. It builds radio places, adds a priority block to each alert, and learns action values in SQLite. See the module notes below.
+
 ## Modules
 
 ### `config.py`
