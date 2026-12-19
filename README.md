@@ -6,6 +6,16 @@ Air Watch listens to the air around the Pi. It looks for Wi-Fi attack frames and
 
 > Air Watch flags **unusual radio activity**, not people. It cannot prove that a person is a hacker. A Wi-Fi extender, mesh node, busy apartment or pairing-mode earbuds can trigger a warning. Treat every alert as “check this”, not “caught someone”.
 
+## Screenshots
+
+Web dashboard (demo mode):
+
+![Air Watch web dashboard](docs/dashboard.png)
+
+LCD HAT screens (rendered preview):
+
+![Air Watch LCD screens](docs/lcd-preview.png)
+
 ## Features
 
 - **Wi-Fi monitor mode** on a USB adapter (default `wlan1`, tested with MediaTek MT7612U).
