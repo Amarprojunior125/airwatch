@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Watch — passive Wi-Fi + BLE attack monitor for Raspberry Pi</title>
+<meta name="description" content="Open-source passive Wi-Fi and BLE attack monitor for Raspberry Pi 4 with a tiny offline AI, neon web dashboard and 128x128 LCD HAT support. No cloud, no GPS, no frame injection.">
+<meta property="og:title" content="Air Watch — passive Wi-Fi + BLE attack monitor for Raspberry Pi">
+<meta property="og:description" content="40+ Wi-Fi and BLE attack detections, a tiny offline AI, and a neon HUD dashboard. Listen-only and MIT licensed.">
+<meta property="og:image" content="https://amarprojunior125.github.io/airwatch/assets/banner.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23030603'/%3E%3Cpath d='M6 22a14 14 0 0 1 20 0M10 22a8 8 0 0 1 12 0' fill='none' stroke='%2339ff14' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='24' r='2.4' fill='%23e11d2e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #030603; --panel: #070d08; --line: #123018;
+    --green: #39ff14; --dim: #6dbe78; --red: #e11d2e;
+    --amber: #ffb020; --cyan: #44c8ff; --purple: #b388ff; --ink: #d4f5d0;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.6 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    background-image:
+      radial-gradient(700px 380px at 12% -5%, rgba(20,110,30,.35), transparent 70%),
+      radial-gradient(700px 420px at 95% 8%, rgba(120,18,26,.32), transparent 70%),
+      linear-gradient(rgba(18,48,24,.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(18,48,24,.35) 1px, transparent 1px);
+    background-size: auto, auto, 44px 44px, 44px 44px;
+    background-attachment: fixed;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+    background: repeating-linear-gradient(transparent 0 3px, rgba(0,0,0,.22) 3px 4px);
+    opacity: .35;
+  }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 18px 0; flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; letter-spacing: .14em; color: var(--green); text-shadow: 0 0 10px rgba(57,255,20,.6); }
+  .brand span { color: var(--red); }
+  nav a { color: var(--dim); margin-left: 18px; font-size: 13px; letter-spacing: .08em; }
+  nav a:hover { color: var(--green); }
+  .hero {
+    border: 2px solid var(--red); border-radius: 14px; overflow: hidden;
+    background: rgba(4,9,5,.82); box-shadow: 0 0 40px rgba(225,29,46,.18), inset 0 0 0 1px #2a0d12;
+  }
+  .hero img { display: block; width: 100%; height: auto; border-bottom: 1px solid #2a0d12; }
+  .hero-body { padding: 26px 28px 30px; text-align: center; }
+  h1 { font-size: clamp(28px, 5vw, 46px); margin: 0 0 6px; color: var(--green); letter-spacing: .04em; text-shadow: 0 0 18px rgba(57,255,20,.45); }
+  .tag { color: var(--dim); margin: 0 auto 20px; max-width: 760px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .btn {
+    display: inline-block; padding: 10px 18px; border-radius: 8px; font-weight: 700;
+    letter-spacing: .06em; border: 2px solid var(--green); color: var(--green);
+    background: rgba(57,255,20,.06); transition: .15s;
+  }
+  .btn:hover { background: rgba(57,255,20,.16); text-decoration: none; box-shadow: 0 0 18px rgba(57,255,20,.35); }
+  .btn.solid { background: var(--green); color: #041004; }
+  .btn.solid:hover { background: #7dff5e; }
+  .btn.red { border-color: var(--red); color: var(--red); background: rgba(225,29,46,.07); }
+  .btn.red:hover { background: rgba(225,29,46,.16); box-shadow: 0 0 18px rgba(225,29,46,.35); }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chip { font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); background: rgba(7,13,8,.8); }
+  .chip b { color: var(--green); font-weight: 700; }
+  main { padding: 44px 0 10px; }
+  section { margin-bottom: 46px; }
+  h2 {
+    font-size: 19px; letter-spacing: .12em; text-transform: uppercase; color: var(--green);
+    margin: 0 0 16px; text-shadow: 0 0 12px rgba(57,255,20,.35);
+  }
+  h2::before { content: "// "; color: var(--red); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+    transition: .15s;
+  }
+  .card:hover { border-color: var(--green); box-shadow: 0 0 22px rgba(57,255,20,.12); }
+  .card h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: .05em; color: var(--ink); }
+  .card p { margin: 0; font-size: 13px; color: #9dc8a3; }
+  .card .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; vertical-align: 1px; }
+  .shot { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #040804; margin-bottom: 14px; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot figcaption { padding: 8px 14px; font-size: 12px; color: var(--dim); border-top: 1px solid var(--line); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  pre {
+    background: #04100a; border: 1px solid var(--line); border-left: 3px solid var(--green);
+    border-radius: 10px; padding: 16px 18px; overflow-x: auto; font-size: 13px; margin: 0 0 12px;
+    color: #b9f7b0;
+  }
+  pre .c { color: #5f8f66; }
+  ul.checks { list-style: none; padding: 0; margin: 0; }
+  ul.checks li { padding: 5px 0 5px 22px; position: relative; font-size: 13.5px; color: #b5dfb8; }
+  ul.checks li::before { content: "▣"; position: absolute; left: 0; color: var(--green); }
+  .two { columns: 2; column-gap: 26px; }
+  .note {
+    border: 1px solid #5a3a08; background: rgba(60,36,0,.35); border-left: 3px solid var(--amber);
+    border-radius: 10px; padding: 14px 18px; font-size: 13.5px; color: #e9d3a3;
+  }
+  .note b { color: var(--amber); }
+  footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 22px 0 34px; color: #5f8f66; font-size: 12.5px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  @media (max-width: 860px) { .grid { grid-template-columns: repeat(2, 1fr); } .split { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .two { columns: 1; } nav a { margin-left: 12px; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">AIR<span>_</span>WATCH</div>
+    <nav>
+      <a href="#features">FEATURES</a>
+      <a href="#shots">SCREENSHOTS</a>
+      <a href="#start">QUICK START</a>
+      <a href="https://github.com/Amarprojunior125/airwatch">GITHUB</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <img src="assets/banner.png" alt="Air Watch banner: passive Wi-Fi and BLE attack monitor for Raspberry Pi">
+    <div class="hero-body">
+      <h1>LISTEN TO THE AIR. KNOW WHEN IT LIES.</h1>
+      <p class="tag">Open-source passive Wi-Fi + BLE attack monitor for Raspberry Pi 4 and the Waveshare 1.44" LCD HAT.
+        A tiny offline AI picks the scan mode, learns radio "places" and ranks alerts — no cloud, no GPS, no frame injection.</p>
+      <div class="cta">
+        <a class="btn solid" href="https://github.com/Amarprojunior125/airwatch">VIEW ON GITHUB</a>
+        <a class="btn" href="https://github.com/Amarprojunior125/airwatch/blob/main/docs/press-kit.md">PRESS KIT</a>
+        <a class="btn red" href="https://github.com/Amarprojunior125/airwatch/stargazers">★ STAR THE REPO</a>
+      </div>
+      <div class="chips">
+        <span class="chip"><b>MIT</b> license</span>
+        <span class="chip"><b>Python</b> 3.11+</span>
+        <span class="chip"><b>100%</b> offline AI</span>
+        <span class="chip"><b>40+</b> detection rules</span>
+        <span class="chip"><b>0</b> telemetry</span>
+        <span class="chip"><b>Listen-only</b> by design</span>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section id="features">
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="card">
+          <h3><span class="dot" style="background:var(--green)"></span>Tiny offline AI</h3>
+          <p>SmolLM2-135M reads the radio state and picks STEADY, SWEEP, FOCUS or HUNT. A Q-learning table in SQLite rewards what finds real alerts.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="background:var(--cyan)"></span>Learns radio places</h3>
+          <p>Fingerprints nearby networks and hashed BLE addresses to learn "places", detect movement, and rank each alert with place, motion and priority.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="background:var(--red)"></span>Listen-only by design</h3>
+          <p>No frame injection, no jamming, no joining networks and no payload storage. It only watches, shows and stores alert metadata locally.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="background:var(--amber)"></span>Neon HUD + LCD</h3>
+          <p>A local web dashboard with severity mix, RF activity graph and AI Q-value bars, plus four pages on the 128×128 LCD HAT.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="shots">
+      <h2>Screenshots</h2>
+      <figure class="shot">
+        <img src="assets/dashboard.png" alt="Air Watch web dashboard in demo mode">
+        <figcaption>Web dashboard in demo mode — live clock, severity mix, RF activity graph, AI action and Q-value bars.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/lcd-preview.png" alt="Four Air Watch LCD HAT pages: status, alert, Wi-Fi, BLE">
+        <figcaption>LCD HAT pages — status, alert view, Wi-Fi and BLE.</figcaption>
+      </figure>
+    </section>
+
+    <section id="start">
+      <h2>Quick start</h2>
+      <div class="split">
+        <div>
+          <pre><span class="c"># run the demo — no hardware needed</span>
+git clone https://github.com/Amarprojunior125/airwatch.git
+cd airwatch
+PYTHONPATH=. python3 -m airwatch run --demo --no-lcd --host 127.0.0.1 --port 8077
+<span class="c"># open http://127.0.0.1:8077/</span></pre>
+          <p style="font-size:13px;color:#9dc8a3;margin:0">On a Raspberry Pi 4 with a monitor-mode USB Wi-Fi adapter (default <b>wlan1</b>) and the Waveshare 1.44" LCD HAT, run <b>install.sh</b>. Everything else is in the <a href="https://github.com/Amarprojunior125/airwatch#readme">README</a>.</p>
+        </div>
+        <div>
+          <ul class="checks">
+            <li>Evil twin, clone AP, Karma and BSSID conflict</li>
+            <li>Auth / assoc / probe / deauth / beacon floods</li>
+            <li>WPA3 and security downgrade, BSSID rename</li>
+            <li>BLE spam, name spoof, iBeacon clone, tracker beacons</li>
+            <li>SQLite alert history and JSON API on <b>/api/</b></li>
+            <li>Systemd service, config file, full test suite</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="limits">
+      <h2>Honest limits</h2>
+      <div class="note">
+        <b>Air Watch flags unusual radio activity, not people.</b> It cannot prove that a person is a hacker.
+        A Wi-Fi extender, mesh node, busy apartment or earbuds in pairing mode can trigger a warning.
+        Treat every alert as "check this", not "caught someone". It is not an intrusion prevention system,
+        and one adapter hopping channels can miss a single unicast deauth on an unhit channel.
+        Use it only where passive Wi-Fi monitoring is allowed.
+      </div>
+    </section>
+
+    <section id="share">
+      <h2>Cover it / share it</h2>
+      <div class="split">
+        <div class="card">
+          <h3>For creators and press</h3>
+          <p>The <a href="https://github.com/Amarprojunior125/airwatch/blob/main/docs/press-kit.md">press kit</a> has a one-liner,
+            short and long descriptions, key facts, a safety note and links to the banner and screenshots.</p>
+        </div>
+        <div class="card">
+          <h3>For builders</h3>
+          <p>Read <a href="https://github.com/Amarprojunior125/airwatch/blob/main/docs/ARCHITECTURE.md">ARCHITECTURE.md</a> and
+            <a href="https://github.com/Amarprojunior125/airwatch/blob/main/docs/DETECTIONS.md">DETECTIONS.md</a>,
+            open an issue, or send a pull request. The project is MIT licensed.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Air Watch · MIT license · built by <a href="https://github.com/Amarprojunior125">Amarprojunior125</a></span>
+      <span><a href="https://github.com/Amarprojunior125/airwatch">github.com/Amarprojunior125/airwatch</a></span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>
