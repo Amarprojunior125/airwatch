@@ -8,6 +8,11 @@
 ![Telemetry](https://img.shields.io/badge/telemetry-none-111111)
 ![License](https://img.shields.io/badge/license-MIT-yellow)
 
+[![Live page](https://img.shields.io/badge/live%20page-amarprojunior125.github.io-39ff14?style=for-the-badge)](https://amarprojunior125.github.io/airwatch/)
+[![GitHub stars](https://img.shields.io/github/stars/Amarprojunior125/airwatch?style=for-the-badge&logo=github&color=39ff14)](https://github.com/Amarprojunior125/airwatch/stargazers)
+[![Release](https://img.shields.io/github/v/release/Amarprojunior125/airwatch?style=for-the-badge&color=39ff14)](https://github.com/Amarprojunior125/airwatch/releases)
+[![Last commit](https://img.shields.io/github/last-commit/Amarprojunior125/airwatch?style=for-the-badge&color=39ff14)](https://github.com/Amarprojunior125/airwatch/commits/main)
+
 **AI-assisted passive Wi-Fi and BLE attack watcher for Raspberry Pi + Waveshare 1.44" LCD HAT.**
 
 Air Watch listens to the air around the Pi. It looks for Wi-Fi attack frames and BLE popup spam, then shows the alert on the LCD, on a local web dashboard, and in a SQLite history. It never sends frames, never jams, never joins a network, and never stores data payloads.
@@ -15,6 +20,9 @@ Air Watch listens to the air around the Pi. It looks for Wi-Fi attack frames and
 Its main feature is a **tiny offline AI controller**. A local language model, plus a small learned value table, decides how the radio scans, learns radio "places", detects movement, and ranks alerts. It runs fully on the Pi with no cloud and no GPS, and it gets better as it watches.
 
 > Air Watch flags **unusual radio activity**, not people. It cannot prove that a person is a hacker. A Wi-Fi extender, mesh node, busy apartment or pairing-mode earbuds can trigger a warning. Treat every alert as “check this”, not “caught someone”.
+
+If Air Watch is useful to you, star the repo or share the [live landing page](https://amarprojunior125.github.io/airwatch/).
+Press and creators: the [press kit](docs/press-kit.md) has a one-liner, key facts, assets and demo steps.
 
 ## Contents
 
@@ -374,3 +382,5 @@ airwatch/
 
 - [`docs/DETECTIONS.md`](docs/DETECTIONS.md) — every rule, thresholds, caveats, BLE families.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — threads, data flow, AI controller, storage, API, LCD.
+- [`docs/press-kit.md`](docs/press-kit.md) — one-liner, key facts, assets and demo steps for media and creators.
+- [Live landing page](https://amarprojunior125.github.io/airwatch/) — banner, screenshots and quick start.
