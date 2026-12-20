@@ -4,6 +4,11 @@
   const $ = (id) => document.getElementById(id);
   let busy = false;
   let latestStatus = null;
+  let lastAlertId = 0;
+  let seenAlertIds = new Set();
+  let firstAlertsLoad = true;
+  const activity = { wifi: [], ble: [], prevFrames: null, prevAds: null };
+  const ACTIVITY_SAMPLES = 60;
 
   function text(value) {
     return value === null || value === undefined ? "" : String(value);
@@ -40,6 +45,13 @@
     return s + "s";
   }
 
+  function tickClock() {
+    const el = $("liveClock");
+    if (!el) return;
+    const d = new Date();
+    el.textContent = d.toLocaleTimeString([], { hour12: false });
+  }
+
   function setConn(ok, label) {
     const badge = $("connBadge");
     badge.textContent = label;
@@ -74,6 +86,107 @@
     $("bannerTime").textContent = formatTime(alert.ts, true);
   }
 
+  function renderSeverityBars(alerts) {
+    const box = $("sevBars");
+    if (!box) return;
+    const bySev = alerts.by_severity || {};
+    const levels = ["critical", "high", "medium", "low", "info"];
+    let max = 1;
+    levels.forEach((lvl) => {
+      const entry = bySev[lvl] || {};
+      max = Math.max(max, Number(entry.total || 0));
+    });
+    if (!box.childElementCount) {
+      levels.forEach((lvl) => {
+        const row = makeEl("div", "sev-row");
+        row.appendChild(makeEl("span", "name", lvl));
+        const track = makeEl("div", "track");
+        const fill = makeEl("div", "fill " + lvl);
+        fill.dataset.sev = lvl;
+        track.appendChild(fill);
+        row.appendChild(track);
+        const num = makeEl("span", "num", "0/0");
+        num.dataset.sevNum = lvl;
+        row.appendChild(num);
+        box.appendChild(row);
+      });
+    }
+    levels.forEach((lvl) => {
+      const entry = bySev[lvl] || {};
+      const total = Number(entry.total || 0);
+      const unacked = Number(entry.unacked || 0);
+      const fill = box.querySelector('.fill[data-sev="' + lvl + '"]');
+      const num = box.querySelector('[data-sev-num="' + lvl + '"]');
+      if (fill) fill.style.width = (total > 0 ? Math.max(6, Math.round((total / max) * 100)) : 0) + "%";
+      if (num) num.textContent = unacked + "/" + total;
+    });
+  }
+
+  function drawActivity() {
+    const canvas = $("activityCanvas");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(28, 58, 32, 0.55)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = Math.round((h / 4) * i) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    const series = [
+      { data: activity.wifi, color: "#39ff14", glow: "rgba(57, 255, 20, 0.55)" },
+      { data: activity.ble, color: "#44c8ff", glow: "rgba(68, 200, 255, 0.55)" },
+    ];
+    let max = 1;
+    series.forEach((s) => s.data.forEach((v) => { max = Math.max(max, v); }));
+    series.forEach((s) => {
+      if (s.data.length < 2) return;
+      const step = w / (ACTIVITY_SAMPLES - 1);
+      const offset = w - (s.data.length - 1) * step;
+      const points = s.data.map((v, i) => [offset + i * step, h - 6 - (v / max) * (h - 18)]);
+      ctx.beginPath();
+      points.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = s.glow;
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.lineTo(points[points.length - 1][0], h);
+      ctx.lineTo(points[0][0], h);
+      ctx.closePath();
+      ctx.globalAlpha = 0.10;
+      ctx.fillStyle = s.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function sampleActivity(status) {
+    const frames = Number(((status.wifi || {}).stats || {}).frames_total || 0);
+    const ads = Number(((status.ble || {}).stats || {}).advertisements || 0);
+    let dFrames = 0;
+    let dAds = 0;
+    if (activity.prevFrames !== null) {
+      dFrames = Math.max(0, frames - activity.prevFrames);
+      dAds = Math.max(0, ads - activity.prevAds);
+    }
+    activity.prevFrames = frames;
+    activity.prevAds = ads;
+    activity.wifi.push(dFrames);
+    activity.ble.push(dAds);
+    while (activity.wifi.length > ACTIVITY_SAMPLES) activity.wifi.shift();
+    while (activity.ble.length > ACTIVITY_SAMPLES) activity.ble.shift();
+    const hint = $("activityHint");
+    if (hint) hint.textContent = "WiFi " + dFrames + " · BLE " + dAds + " per poll";
+    drawActivity();
+  }
+
   function renderStatus(status) {
     latestStatus = status;
     $("demoBadge").classList.toggle("hidden", !status.demo);
@@ -88,18 +201,16 @@
     $("statBleAds").textContent = ((status.ble.stats || {}).advertisements || 0);
     $("statBleSub").textContent = (status.ble.device_count || 0) + " devices";
     $("statAps").textContent = status.wifi.known_aps || 0;
-    $("statApsSub").textContent = "--";
     $("statApsSub").textContent = status.wifi.learning ? "baseline learning" : (status.wifi.baseline_ready ? "baseline ready" : "baseline pending");
     $("statUptime").textContent = formatDuration(status.uptime_seconds || 0);
     $("statIfaces").textContent = (status.interface || "wlan1") + " · hci0";
     $("footerVersion").textContent = "Air Watch " + (status.version || "") + " · " + (status.wifi.unique_aps || 0) + " APs seen";
     setBanner(alerts.latest_unacked || null);
+    renderSeverityBars(alerts);
+    sampleActivity(status);
     renderAi(status.ai || {});
     renderWifi(status.wifi || {});
     renderBle(status.ble || {});
-    if (status.lcd && status.lcd.available === false && status.lcd.enabled) {
-      // Keep the dashboard usable even when the LCD driver is not present.
-    }
   }
 
   function kvRow(container, key, value, cls) {
@@ -110,7 +221,11 @@
   function renderAi(ai) {
     const box = $("aiStatus");
     box.replaceChildren();
+    const chip = $("aiAction");
+    const qBox = $("aiQ");
+    qBox.replaceChildren();
     if (!ai.enabled) {
+      chip.classList.add("hidden");
       kvRow(box, "State", ai.last_action || "disabled", "warn");
       kvRow(box, "Positioning", "Tiny AI is disabled in config", "warn");
       return;
@@ -136,6 +251,15 @@
     kvRow(box, "Positioning", ai.positioning || "Radio fingerprint only; no GPS");
     kvRow(box, "Last action", ai.last_action || "--");
     const llm = ai.llm || {};
+    const action = (llm.action || policy.action || "").toUpperCase();
+    if (action) {
+      chip.textContent = action;
+      chip.classList.remove("hidden");
+      chip.classList.toggle("focus", action === "FOCUS");
+      chip.classList.toggle("hunt", action === "HUNT");
+    } else {
+      chip.classList.add("hidden");
+    }
     if (llm.configured) {
       const modelName = (llm.model || "").split(/[\\/]/).pop() || "model";
       if (llm.available) {
@@ -145,6 +269,22 @@
         kvRow(box, "LLM controller", "fallback to rules: " + (llm.error || "model not loaded"), "warn");
       }
     }
+    const q = llm.q || {};
+    const names = ["STEADY", "SWEEP", "FOCUS", "HUNT"];
+    const values = names.map((n) => Math.max(0, Number(((q[n] || {}).v) || 0)));
+    const maxQ = Math.max(1e-6, ...values);
+    names.forEach((name, i) => {
+      const cell = q[name] || {};
+      const row = makeEl("div", "q-row");
+      row.appendChild(makeEl("span", "qname", name));
+      const track = makeEl("div", "qtrack");
+      const fill = makeEl("div", "qfill");
+      fill.style.width = (values[i] > 0 ? Math.max(4, Math.round((values[i] / maxQ) * 100)) : 0) + "%";
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(makeEl("span", "qval", "v " + (cell.v !== undefined ? cell.v : 0) + " · n" + (cell.n || 0)));
+      qBox.appendChild(row);
+    });
   }
 
   function renderWifi(wifi) {
@@ -200,8 +340,13 @@
     body.replaceChildren();
     const alerts = data.alerts || [];
     $("alertsEmpty").classList.toggle("hidden", alerts.length > 0);
+    const freshIds = new Set();
     alerts.forEach((alert) => {
+      if (!firstAlertsLoad && !seenAlertIds.has(alert.id)) freshIds.add(alert.id);
+      seenAlertIds.add(alert.id);
+      if (alert.id > lastAlertId) lastAlertId = alert.id;
       const tr = document.createElement("tr");
+      if (freshIds.has(alert.id)) tr.className = "flash";
       tr.appendChild(makeEl("td", "", formatTime(alert.ts, false)));
       const sevCell = document.createElement("td");
       sevCell.appendChild(makeEl("span", "sev " + alert.severity, alert.severity));
@@ -240,6 +385,9 @@
       tr.appendChild(stateCell);
       body.appendChild(tr);
     });
+    firstAlertsLoad = false;
+    // Keep the seen set bounded so long-running dashboards stay light.
+    if (seenAlertIds.size > 2000) seenAlertIds = new Set(alerts.map((a) => a.id));
   }
 
   function renderAps(data) {
@@ -365,6 +513,8 @@
   $("unackedOnly").addEventListener("change", refresh);
   $("severityFilter").addEventListener("change", refresh);
 
+  tickClock();
+  setInterval(tickClock, 1000);
   refresh();
   setInterval(refresh, 2000);
 })();

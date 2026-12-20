@@ -1,4 +1,12 @@
+![Air Watch banner](docs/banner.png)
+
 # Air Watch
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi%204-C51A4A?logo=raspberrypi&logoColor=white)
+![AI](https://img.shields.io/badge/AI-100%25%20offline-39ff14)
+![Telemetry](https://img.shields.io/badge/telemetry-none-111111)
+![License](https://img.shields.io/badge/license-MIT-yellow)
 
 **AI-assisted passive Wi-Fi and BLE attack watcher for Raspberry Pi + Waveshare 1.44" LCD HAT.**
 
@@ -7,6 +15,24 @@ Air Watch listens to the air around the Pi. It looks for Wi-Fi attack frames and
 Its main feature is a **tiny offline AI controller**. A local language model, plus a small learned value table, decides how the radio scans, learns radio "places", detects movement, and ranks alerts. It runs fully on the Pi with no cloud and no GPS, and it gets better as it watches.
 
 > Air Watch flags **unusual radio activity**, not people. It cannot prove that a person is a hacker. A Wi-Fi extender, mesh node, busy apartment or pairing-mode earbuds can trigger a warning. Treat every alert as “check this”, not “caught someone”.
+
+## Contents
+
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Quick start (no hardware)](#quick-start-no-hardware)
+- [Install on the Pi](#install-on-the-pi)
+- [Diagnose](#diagnose)
+- [Configuration](#configuration)
+- [LCD pages and buttons](#lcd-pages-and-buttons)
+- [Web dashboard](#web-dashboard)
+- [AI controller: local LLM and radio places](#ai-controller-local-llm-and-radio-places)
+- [Detection summary](#detection-summary)
+- [Tests](#tests)
+- [Known limits and safety](#known-limits-and-safety)
+- [Project layout](#project-layout)
+- [More docs](#more-docs)
 
 ## Screenshots
 

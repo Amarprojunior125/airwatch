@@ -3,21 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Air Watch</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="crt"></div>
+  <div class="crt" aria-hidden="true"></div>
+  <div class="grid-bg" aria-hidden="true"></div>
   <header class="topbar">
     <div class="brand">
-      <div class="logo" aria-hidden="true">AW</div>
+      <div class="logo" aria-hidden="true">
+        <span class="logo-ring"></span>
+        <span class="logo-ring ring2"></span>
+        <span class="logo-core">AW</span>
+      </div>
       <div>
         <h1>AIR WATCH</h1>
-        <p>Passive Wi-Fi + BLE attack monitor</p>
+        <p>Passive Wi-Fi + BLE attack monitor <span class="dot">·</span> offline · tiny AI controller</p>
       </div>
     </div>
     <div class="header-right">
-      <span id="demoBadge" class="badge hidden">DEMO MODE</span>
+      <span class="clock" id="liveClock">--:--:--</span>
+      <span id="demoBadge" class="badge demo hidden">DEMO MODE</span>
       <span id="connBadge" class="badge off">CONNECTING</span>
     </div>
   </header>
@@ -35,34 +42,51 @@
 
     <section class="cards">
       <div class="card danger">
-        <span class="label">Unacked attacks</span>
+        <span class="label"><i class="ico">☠</i> Unacked attacks</span>
         <strong id="statAttacks">0</strong>
         <small id="statAttacksSub">medium / high / critical</small>
       </div>
       <div class="card">
-        <span class="label">Unacked total</span>
+        <span class="label"><i class="ico">◈</i> Unacked total</span>
         <strong id="statUnacked">0</strong>
         <small id="statTotal">0 total alerts</small>
       </div>
       <div class="card">
-        <span class="label">Wi-Fi frames</span>
+        <span class="label"><i class="ico">≋</i> Wi-Fi frames</span>
         <strong id="statWifiFrames">0</strong>
         <small id="statWifiSub">waiting for capture</small>
       </div>
       <div class="card">
-        <span class="label">BLE adverts</span>
+        <span class="label"><i class="ico">◎</i> BLE adverts</span>
         <strong id="statBleAds">0</strong>
         <small id="statBleSub">0 devices</small>
       </div>
       <div class="card">
-        <span class="label">Known access points</span>
+        <span class="label"><i class="ico">⌂</i> Known access points</span>
         <strong id="statAps">0</strong>
         <small id="statApsSub">baseline not ready</small>
       </div>
       <div class="card">
-        <span class="label">Uptime</span>
+        <span class="label"><i class="ico">◷</i> Uptime</span>
         <strong id="statUptime">0s</strong>
         <small id="statIfaces">wlan1 · hci0</small>
+      </div>
+    </section>
+
+    <section class="hud">
+      <div class="panel hud-panel">
+        <div class="panel-head">
+          <h2>Severity mix</h2>
+          <span class="hint">unacked / total per level</span>
+        </div>
+        <div id="sevBars" class="sev-bars"></div>
+      </div>
+      <div class="panel hud-panel">
+        <div class="panel-head">
+          <h2>RF activity</h2>
+          <span class="hint" id="activityHint">frames + adverts / 2s</span>
+        </div>
+        <canvas id="activityCanvas" class="spark" width="520" height="92" aria-label="Recent Wi-Fi frame and BLE advert rate"></canvas>
       </div>
     </section>
 
@@ -89,7 +113,7 @@
             </select>
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap scroll">
           <table>
             <thead>
               <tr><th>Time</th><th>Severity</th><th>Source</th><th>Alert</th><th>State</th></tr>
@@ -100,21 +124,28 @@
         <div id="alertsEmpty" class="empty">No alerts yet.</div>
       </div>
 
-      <div class="panel">
+      <div class="panel ai-panel">
         <div class="panel-head">
           <h2>AI controller</h2>
-          <span class="hint">Offline tiny LLM · no GPS</span>
+          <span id="aiAction" class="action-chip hidden">--</span>
         </div>
         <div id="aiStatus" class="kv"></div>
+        <div id="aiQ" class="q-bars" aria-label="Learned action values"></div>
       </div>
 
       <div class="panel">
-        <h2>Wi-Fi monitor</h2>
+        <div class="panel-head">
+          <h2>Wi-Fi monitor</h2>
+          <span class="hint">passive monitor mode</span>
+        </div>
         <div id="wifiStatus" class="kv"></div>
       </div>
 
       <div class="panel">
-        <h2>BLE scanner</h2>
+        <div class="panel-head">
+          <h2>BLE scanner</h2>
+          <span class="hint">advertisements only</span>
+        </div>
         <div id="bleStatus" class="kv"></div>
       </div>
 

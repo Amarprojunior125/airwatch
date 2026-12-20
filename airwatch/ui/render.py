@@ -127,9 +127,16 @@ def wrap(draw: ImageDraw.ImageDraw, text: str, fnt, max_width: int, max_lines: i
 def _canvas(title: str, subtitle: str = "") -> tuple[Image.Image, ImageDraw.ImageDraw]:
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, W - 1, H - 1], outline=EDGE)
+    # Subtle scanlines so the screen reads as a CRT panel.
+    for y in range(0, H, 4):
+        d.line([(1, y), (W - 2, y)], fill=(6, 12, 6))
+    d.rounded_rectangle([0, 0, W - 1, H - 1], radius=3, outline=EDGE)
+    d.rounded_rectangle([2, 2, W - 3, H - 3], radius=2, outline=(60, 16, 20))
+    # Title glows green and the divider fades from red at the edges.
+    d.text((W // 2 + 1, 12), title, font=font(10), fill=(10, 40, 12), anchor="mm")
     d.text((W // 2, 11), title, font=font(10), fill=ACCENT, anchor="mm")
     d.line([(7, 21), (W - 8, 21)], fill=EDGE)
+    d.line([(14, 22), (W - 15, 22)], fill=(70, 20, 24))
     if subtitle:
         d.text((W // 2, 29), fit(d, subtitle, font(8, False), W - 14), font=font(8, False),
                fill=DIM, anchor="mm")
@@ -145,9 +152,14 @@ def _status_banner(d: ImageDraw.ImageDraw, y0: int, y1: int, color, icon: str,
                    headline: str, subline: str) -> None:
     d.rounded_rectangle([4, y0, W - 5, y1], radius=6, fill=PANEL2, outline=color)
     d.rectangle([4, y0, 15, y1], fill=color)
+    # Hazard stripes on the right edge mark the alert state.
+    stripe = (110, 22, 30) if color == BAD else (24, 70, 24)
+    for i in range(4):
+        x = W - 9 - i * 4
+        d.line([(x + 4, y0 + 3), (x, y1 - 3)], fill=stripe)
     d.text((10, (y0 + y1) // 2), icon, font=font(11), fill=BG, anchor="mm")
-    d.text((20, y0 + 11), fit(d, headline, font(10), 98), font=font(10), fill=color)
-    d.text((20, y0 + 25), fit(d, subline, font(7, False), 98), font=font(7, False), fill=TEXT)
+    d.text((20, y0 + 11), fit(d, headline, font(10), 92), font=font(10), fill=color)
+    d.text((20, y0 + 25), fit(d, subline, font(7, False), 92), font=font(7, False), fill=TEXT)
 
 
 def render_status(state: dict) -> Image.Image:
@@ -225,6 +237,7 @@ def render_status(state: dict) -> Image.Image:
     y = 67
     for text, color in rows:
         d.rectangle([6, y + 2, 9, y + 6], fill=color)
+        d.rectangle([7, y + 3, 8, y + 5], fill=BG)
         d.text((13, y), fit(d, text, font(8, False), W - 19), font=font(8, False), fill=color)
         y += 10
     _footer(d, "1/4  L/R=PAGE  KEY1=ACK  KEY3=EXIT")
